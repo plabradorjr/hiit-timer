@@ -52,7 +52,7 @@ const clockEms = (reading: string) => [...reading].reduce((w, c) => w + (c === "
 export default function HiitTimer() {
   const [run, setRun] = useState<Run | null>(null);
   const [now, setNow] = useState(0);
-  /** Stop was tapped: the footer asks "Keep going" or "Stop workout" until one is chosen. */
+  /** Stop was tapped: the footer shows "Confirm stop" and "Cancel" until one is chosen. */
   const [askStop, setAskStop] = useState(false);
   const runRef = useRef<Run | null>(null);
   const beeped = useRef("");
@@ -148,14 +148,14 @@ export default function HiitTimer() {
     update({ ...r, idx, endsAt: r.endsAt === null ? null : t + ms, remaining: ms });
     cue[r.phases[idx].kind]();
   };
-  /** Back to the start screen. During a workout it runs only from "Stop workout", so a stray tap mid-sprint doesn't end it. */
+  /** Back to the start screen. During a workout it runs only from "Confirm stop", so a stray tap mid-sprint doesn't end it. */
   const stop = useCallback(() => {
     beeped.current = "";
     setAskStop(false);
     update(null);
   }, [update]);
 
-  // Space = pause/resume. During a workout Esc asks to stop: Enter stops, Esc again keeps going.
+  // Space = pause/resume. During a workout Esc asks to stop, like the Stop button: Enter confirms, Esc again cancels.
   // On the Done screen Esc goes straight back to the start.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -164,7 +164,7 @@ export default function HiitTimer() {
       if (r.idx >= r.phases.length) {
         if (e.key === "Escape") stop();
       } else if (e.key === "Escape") setAskStop((a) => !a);
-      // A focused button handles its own Enter, so Enter on "Keep going" doesn't stop.
+      // A focused button handles its own Enter, so Enter on "Cancel" doesn't stop.
       else if (e.key === "Enter" && askStop && !(e.target instanceof HTMLButtonElement)) stop();
       else if (e.key === " ") {
         e.preventDefault();
@@ -192,19 +192,10 @@ export default function HiitTimer() {
 
   return (
     <div className={`fixed inset-0 flex flex-col transition-colors duration-300 ${sprint ? "bg-blood text-ink" : "bg-ink text-bone"}`}>
-      {/* Three columns so the name sits dead center whether or not Stop is showing. */}
-      <header className="grid grid-cols-[1fr_auto_1fr] items-center px-4 md:px-8 py-4 short:py-1.5">
-        <span aria-hidden />
+      <header className="px-4 md:px-8 py-4 short:py-1.5 text-center">
         <h1 className="display text-2xl md:text-3xl tracking-wide">
           <span className={sprint ? "" : "text-blood"}>HIIT</span> Timer
         </h1>
-        <div className="justify-self-end">
-          {run && !finished && !asking && (
-            <button onClick={() => setAskStop(true)} className={`mono-label px-2 py-1 ${sprint ? "!text-ink" : "hover:!text-bone"}`}>
-              Stop ✕
-            </button>
-          )}
-        </div>
       </header>
 
       {/* Phase changes are announced once, not every second. */}
@@ -301,27 +292,30 @@ export default function HiitTimer() {
               </div>
             ))}
           </div>
-          {/* After Stop, the same two spots ask instead. "Keep going" takes Pause's spot, so a stray second tap doesn't end the workout. */}
-          <div className="mt-4 short:mt-2 flex flex-wrap items-center justify-center gap-3">
+          {/* Pause, Skip and Stop in three equal columns. Stop asks first: Pause and Skip give way to "Confirm stop", and
+              Stop's own spot turns into "Cancel", so a stray second tap on Stop can't end the workout. */}
+          <div className="mt-4 short:mt-2 mx-auto max-w-md grid grid-cols-3 gap-2 sm:gap-3">
             {asking ? (
-              <>
-                <button onClick={() => setAskStop(false)} className="btn border border-bone text-bone px-8 py-3 short:py-1.5 text-xl hover:bg-slab">
-                  Keep going
-                </button>
-                <button onClick={stop} className="btn bg-blood text-ink px-5 py-3 short:py-1.5 text-xl border border-blood hover:bg-bone hover:border-bone">
-                  Stop workout
-                </button>
-              </>
+              <button onClick={stop} className="btn col-span-2 bg-blood text-ink border border-blood px-2 py-3 short:py-1.5 text-xl hover:bg-bone hover:border-bone">
+                Confirm stop
+              </button>
             ) : (
               <>
-                <button onClick={togglePause} className="btn border border-bone text-bone px-8 py-3 short:py-1.5 text-xl hover:bg-slab">
+                <button onClick={togglePause} className="btn border border-bone text-bone px-2 py-3 short:py-1.5 text-xl hover:bg-slab">
                   {run.endsAt === null ? "Resume" : "Pause"}
                 </button>
-                <button onClick={skip} className="btn border border-line text-dust px-5 py-3 short:py-1.5 text-xl hover:text-bone hover:border-bone">
+                <button onClick={skip} className="btn border border-line text-dust px-2 py-3 short:py-1.5 text-xl hover:text-bone hover:border-bone">
                   Skip →
                 </button>
               </>
             )}
+            {/* One button that flips between Stop and Cancel, so keyboard focus stays on it. */}
+            <button
+              onClick={() => setAskStop(!asking)}
+              className={`btn border px-2 py-3 short:py-1.5 text-xl ${asking ? "border-bone text-bone hover:bg-slab" : "border-line text-dust hover:text-bone hover:border-bone"}`}
+            >
+              {asking ? "Cancel" : "Stop"}
+            </button>
           </div>
         </footer>
       )}

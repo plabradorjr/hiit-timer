@@ -13,7 +13,9 @@ Stop it by closing the Terminal window (or Ctrl+C). If it's already running, sta
 
 Needs Node 20.9 or newer. To use another port: `PORT=3201 ./start.command`.
 
-Keys: Space pauses. Esc asks to stop: Enter stops, Esc again keeps going. (On screen, Stop shows a second button to confirm.)
+Stop sits next to Pause and Skip and asks first: tap Confirm stop to end the workout, or Cancel to keep going.
+
+Keys: Space pauses. Esc asks to stop: Enter confirms, Esc again cancels.
 
 ⚠ Skip it with a heart condition or an injury. Stop if you feel chest pain or dizziness.
 
