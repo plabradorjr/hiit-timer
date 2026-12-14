@@ -1,6 +1,6 @@
 #!/bin/bash
-# Install HIIT Timer: downloads dependencies and builds the app.
-# Double-click this once (or again after updating the code). Then use start.command.
+# Install HIIT Timer: downloads its dependencies.
+# Double-click this once, then use start.command.
 
 cd "$(dirname "$0")" || exit 1
 
@@ -29,9 +29,6 @@ echo "HIIT Timer · Node $(node --version)"
 echo
 echo "Installing dependencies..."
 npm install || { echo; echo "npm install failed (see above)."; pause_and_exit 1; }
-echo
-echo "Building..."
-npm run build || { echo; echo "The build failed (see above)."; pause_and_exit 1; }
 echo
 echo "Installed. Double-click start.command to open HIIT Timer."
 pause_and_exit 0
