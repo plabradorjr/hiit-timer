@@ -278,6 +278,18 @@ export default function HiitTimer() {
           </div>
         </footer>
       )}
+
+      {/* Dark on every screen, so it continues the workout footer instead of sitting on the red. New tab keeps a running workout going. */}
+      <div className="bg-ink pt-1 pb-3 text-center">
+        <a
+          href="https://github.com/plabradorjr/hiit-timer"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mono-label px-2 py-1 hover:!text-bone"
+        >
+          Open source on GitHub <span aria-hidden>↗</span>
+        </a>
+      </div>
     </div>
   );
 }
