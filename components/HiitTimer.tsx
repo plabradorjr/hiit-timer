@@ -168,9 +168,12 @@ export default function HiitTimer() {
   const accent = phase?.kind === "rest" ? "text-lab" : phase?.kind === "warmup" ? "text-ember" : "text-bone";
   const shown = phase ? (phase.kind === "warmup" ? mmss(leftMs) : String(Math.ceil(leftMs / 1000))) : "";
 
-  // The tab title follows along, so a glance at the tab works too.
+  // The tab title follows along, so a glance at the tab works too. On the start screen it keeps the
+  // title from the page's metadata, so search engines that run the script still see the full title.
+  const pageTitle = useRef("");
   useEffect(() => {
-    document.title = phase ? `${LABEL[phase.kind]} ${shown}${phase.round ? ` · ${phase.round}/${ROUNDS}` : ""}` : finished ? "Done · HIIT Timer" : "HIIT Timer";
+    pageTitle.current ||= document.title;
+    document.title = phase ? `${LABEL[phase.kind]} ${shown}${phase.round ? ` · ${phase.round}/${ROUNDS}` : ""}` : finished ? "Done · HIIT Timer" : pageTitle.current;
   }, [phase, shown, finished]);
 
   return (
