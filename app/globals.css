@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "@fontsource/anton/400.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/jetbrains-mono/400.css";
+
+@theme {
+  --color-ink: #0b0b0a;
+  --color-pit: #121210;
+  --color-slab: #191815;
+  --color-line: #2b2925;
+  --color-bone: #ece6d9;
+  --color-dust: #8f897c;
+  --color-ash: #5c574e;
+  --color-blood: #e3271c;
+  --color-ember: #f39b1d;
+  --color-lab: #6fd3c4;
+
+  --font-display: "Anton", Impact, "Arial Narrow", sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+  background: var(--color-ink);
+  color: var(--color-bone);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-blood);
+  color: var(--color-ink);
+}
+
+/* In a layer so Tailwind utilities (leading-*, text-*) can override them */
+@layer components {
+  .display {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    line-height: 0.92;
+  }
+
+  .mono-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-dust);
+  }
+
+  .btn {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    transition: transform 0.08s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .btn:active {
+    transform: translateY(1px) scale(0.99);
+  }
+}
