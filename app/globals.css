@@ -21,6 +21,9 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
+/* A phone on its side, or any wide, short window: the labels sit beside the clock and the bars get thinner. */
+@custom-variant short (@media (max-height: 500px) and (min-aspect-ratio: 4/3));
+
 html,
 body {
   background: var(--color-ink);
@@ -62,5 +65,28 @@ body {
   }
   .btn:active {
     transform: translateY(1px) scale(0.99);
+  }
+
+  /* The workout screen. Sizes come from the room <main> has (cqw, cqh), so the clock fits any
+     screen, phones included. --ems is the clock reading's width in em, set inline. */
+  .workout {
+    --name: clamp(2rem, min(15cqw, 14cqh), 9rem);
+    /* Height taken above and below the clock: the phase name, two small lines and the gaps. */
+    --above: calc(var(--name) + 6rem);
+    /* Width taken beside the clock: nothing, until the short layout puts the labels there. */
+    --beside: 0rem;
+
+    @variant short {
+      --name: clamp(2rem, 22cqh, 5rem);
+      --above: 0rem;
+      --beside: 19rem; /* the 17rem label column and the gap */
+    }
+  }
+  .workout-name {
+    font-size: var(--name);
+  }
+  .workout-clock {
+    /* 0.9 is the clock's line height. 3rem keeps it readable in an absurdly small window. */
+    font-size: max(3rem, min(24rem, (100cqh - var(--above)) / 0.9, (100cqw - var(--beside)) / var(--ems)));
   }
 }
