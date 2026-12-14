@@ -9,7 +9,7 @@ It's based on the book *Protocols* by Andrew Huberman: a short, hard workout for
 1. Double-click **install.command** once. It installs dependencies and builds the app.
 2. Double-click **start.command**. The app opens in your browser at http://localhost:3200.
 
-Stop it by closing the Terminal window (or Ctrl+C). If it's already running, start.command just opens the browser. It also installs and rebuilds by itself when needed, so after changing the code you only need start.command.
+Stop it by closing the Terminal window (or Ctrl+C). If it's already running, start.command just opens the browser. It runs the dev server, so changes to the code show up in the browser as you save, and it installs dependencies by itself when needed.
 
 Needs Node 20.9 or newer. To use another port: `PORT=3201 ./start.command`.
 
@@ -31,4 +31,4 @@ Then start the dev server, which reloads the page as you edit the code:
 npm run dev
 ```
 
-It runs at http://localhost:3200, the same port as start.command, so stop one before starting the other. Ctrl+C stops it. It keeps its files apart from the build that start.command runs, so you don't need to rebuild after using it.
+It's the same server start.command runs, at http://localhost:3200, so use one or the other. Ctrl+C stops it.

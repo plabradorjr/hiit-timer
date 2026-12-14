@@ -1,5 +1,6 @@
 #!/bin/bash
 # Start HIIT Timer and open it in your browser. Double-click this file in Finder.
+# It runs the dev server (npm run dev), so code changes show up as you save.
 # Stop the server with Ctrl+C, or close this window.
 
 cd "$(dirname "$0")" || exit 1
@@ -14,7 +15,7 @@ pause_and_exit() {
   exit "${1:-1}"
 }
 
-# Ctrl+C while checking, installing or building: stop quietly instead of reporting a failed step.
+# Ctrl+C while checking or installing: stop quietly instead of reporting a failed step.
 trap 'echo; echo "Stopped."; exit 0' INT
 
 # A Finder-launched shell can miss Node on PATH, so also check the usual install locations.
@@ -45,12 +46,6 @@ if [ ! -d node_modules/next ] || [ package.json -nt node_modules/.package-lock.j
   npm install || { echo "npm install failed (see above)."; pause_and_exit 1; }
 fi
 
-# No build yet, or the code changed since the last build: build.
-if [ ! -f .next/BUILD_ID ] || [ -n "$(find app components lib next.config.ts package.json -newer .next/BUILD_ID -print -quit 2>/dev/null)" ]; then
-  echo "Building..."
-  npm run build || { echo "The build failed (see above)."; pause_and_exit 1; }
-fi
-
 # Open the browser as soon as the server answers.
 (
   for _ in $(seq 1 60); do
@@ -66,11 +61,12 @@ trap 'kill "$OPENER" 2>/dev/null' EXIT
 
 echo "HIIT Timer on $URL (Ctrl+C or close this window to stop)"
 echo
-./node_modules/.bin/next start -p "$PORT" &
+# What npm run dev runs, but on $PORT.
+./node_modules/.bin/next dev -p "$PORT" &
 SERVER=$!
 
-# On Ctrl+C Next shuts down gracefully, but it waits for every open browser connection to finish,
-# and an open tab can hold one for a minute or more. Give it 2 seconds, then stop it for good.
+# Next stops right away on Ctrl+C. In case it ever stalls, give it 2 seconds, then stop it
+# and the server process it runs for good, so Ctrl+C always closes.
 stop_server() {
   trap '' INT TERM HUP
   kill -INT "$SERVER" 2>/dev/null   # Ctrl+C reaches Next directly; this covers closing the window.
@@ -78,6 +74,7 @@ stop_server() {
     kill -0 "$SERVER" 2>/dev/null || break
     sleep 0.2
   done
+  pkill -KILL -P "$SERVER" 2>/dev/null
   kill -KILL "$SERVER" 2>/dev/null
   wait "$SERVER" 2>/dev/null
   echo
