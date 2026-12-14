@@ -2,7 +2,7 @@
 
 A full-screen interval timer for one workout: warm up, then 8 rounds of 30 seconds near-all-out and 30 seconds easy. The whole screen turns red for each sprint and goes dark with green numbers for each rest, so you can read it from across the room. Beeps mark every switch (two high beeps = go, one low tone = rest, ticks for the last 3 seconds), and the screen stays awake while it runs.
 
-It's the routine Andrew Huberman describes for getting alert and focused before a learning or work session.
+It's based on the book *Protocols* by Andrew Huberman: a short, hard workout for getting alert and focused before a learning or work session.
 
 ## Use it (macOS)
 

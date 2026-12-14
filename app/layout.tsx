@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "HIIT Timer",
-  description: "8 × 30s sprint / 30s rest, readable from across the room.",
+  description: "8 rounds of 30 seconds sprint and 30 seconds rest, to get alert and focused before you learn or work.",
 };
 
 export const viewport: Viewport = {

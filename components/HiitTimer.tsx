@@ -195,15 +195,20 @@ export default function HiitTimer() {
         {finished ? "Done" : phase ? `${LABEL[phase.kind]}${phase.round ? `, round ${phase.round} of ${ROUNDS}` : ""}` : ""}
       </div>
 
-      <main className="flex-1 min-h-0 flex flex-col items-center justify-center px-4 text-center">
+      {/* Safe centering: on a screen too short for the content, it starts at the top and scrolls instead of spilling under the header. */}
+      <main className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center-safe px-4 py-2 text-center">
         {!run ? (
           <div className="max-w-md">
-            <h2 className="display text-[clamp(3rem,11vw,5.5rem)] leading-none">
-              {ROUNDS} × {WORK_S}s
-            </h2>
-            <p className="mt-3 text-dust">
-              {WORK_S}s near-all-out, {REST_S}s easy, {ROUNDS} rounds: {mmss(ROUNDS * (WORK_S + REST_S) * 1000)} of intervals. Run, bike, row, or anything
-              you can push hard without getting hurt.
+            <h2 className="display text-[clamp(3rem,11vw,5.5rem)] leading-none">{ROUNDS} rounds</h2>
+            {/* Red and green, the same as the sprint and rest screens. */}
+            <p className="display mt-3 text-[clamp(1.6rem,6vw,2.4rem)] leading-tight">
+              <span className="text-blood">{WORK_S} seconds sprint</span>
+              <br />
+              <span className="text-lab">{REST_S} seconds rest</span>
+            </p>
+            <p className="mt-4 text-dust">
+              {(ROUNDS * (WORK_S + REST_S)) / 60} minutes of intervals to get alert and focused right before you learn or work. Sprint near-all-out,
+              rest easy. Run, bike, row, or anything you can push hard without getting hurt.
             </p>
             <div className="mt-8 grid gap-3">
               <button onClick={() => start(5)} className="btn bg-bone text-ink text-2xl py-4 hover:bg-white">
@@ -217,7 +222,7 @@ export default function HiitTimer() {
               </button>
             </div>
             <p className="mt-6 text-sm text-dust">Beeps mark each switch, so you can follow it by ear. Space pauses.</p>
-            <p className="mt-3 text-xs text-ember">⚠ Skip it with a heart condition or an injury. Stop if you feel chest pain or dizziness.</p>
+            <p className="mt-3 text-xs text-dust">Based on the book <cite>Protocols</cite> by Andrew Huberman.</p>
           </div>
         ) : finished ? (
           <div>
@@ -243,7 +248,7 @@ export default function HiitTimer() {
                 {shown}
               </div>
               <div className={`mono-label mt-3 md:mt-4 text-sm md:text-base ${sprint ? "!text-ink" : ""}`}>
-                {run.endsAt === null ? "Paused" : next ? `Next: ${LABEL[next.kind]}${next.kind === "work" || next.kind === "rest" ? ` ${next.ms / 1000}s` : ""}` : "Last one"}
+                {run.endsAt === null ? "Paused" : next ? `Next: ${LABEL[next.kind]}${next.kind === "work" || next.kind === "rest" ? ` ${next.ms / 1000} seconds` : ""}` : "Last one"}
               </div>
             </>
           )
@@ -287,7 +292,7 @@ export default function HiitTimer() {
           rel="noopener noreferrer"
           className="mono-label px-2 py-1 hover:!text-bone"
         >
-          Open source on GitHub <span aria-hidden>↗</span>
+          Open source
         </a>
       </div>
     </div>
