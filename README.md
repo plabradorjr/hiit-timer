@@ -21,7 +21,7 @@ Keys: Space pauses. Esc asks to stop: Enter confirms, Esc again cancels.
 
 ## The voice
 
-The cues are short clips in `public/voice`, made with OpenAI text-to-speech by `scripts/make-voice.mjs`, which trims and levels them with ffmpeg. The app only plays the files; it never calls OpenAI. To remake them, for example in another voice (`nova`, `shimmer`, `marin`):
+The cues are short clips in `public/voice`, made with OpenAI text-to-speech by `scripts/make-voice.mjs`, which trims and levels them with ffmpeg. The app only plays the files; it never calls OpenAI. To remake them, for example in another voice (`nova`, `coral`, `marin`):
 
 ```sh
 OPENAI_API_KEY=sk-... VOICE=nova node scripts/make-voice.mjs
