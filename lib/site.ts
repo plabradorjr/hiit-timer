@@ -4,6 +4,6 @@ export const SITE = {
   name: "HIIT Timer",
   title: "HIIT Timer: 8 Rounds of 30s Sprint, 30s Rest",
   description:
-    "Free full-screen HIIT interval timer: 8 rounds of 30-second sprints and 30-second rests, with beeps at every switch. Get alert and focused before you work.",
+    "Free full-screen HIIT timer: 8 rounds of 30-second sprints and 30-second rests, with a voice calling every switch. Get alert and focused before you work.",
   source: "https://github.com/plabradorjr/hiit-timer",
 } as const;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { gong, tone } from "@/lib/audio";
+import { loadVoice, say, type Clip } from "@/lib/audio";
 
 /* ------------------------------------------------------------------ */
 /*  HIIT Timer: 8 × (30s sprint + 30s rest), readable mid-sprint.      */
@@ -31,14 +31,10 @@ function buildPhases(warmupMin: number): Phase[] {
   return out;
 }
 
-// Distinct cues so you can follow it by ear: two high beeps = go, one low tone = rest, ticks = last 3 seconds.
-const cue = {
-  work: () => [0, 160].forEach((d) => setTimeout(() => tone(880, 140, 0.25, "square"), d)),
-  rest: () => tone(330, 450, 0.22, "triangle"),
-  ready: () => tone(520, 120, 0.15),
-  warmup: () => tone(440, 200, 0.15),
-  count: () => tone(1100, 70, 0.12, "square"),
-};
+// A voice calls each switch, so you can follow it by ear: "Begin warm-up!", "Get ready!", "Sprint!", "Rest!",
+// "Three, two, one" over the last seconds of each phase but the warm-up, and a cheer at the end.
+const CUE: Record<Kind, Clip> = { warmup: "warmup", ready: "ready", work: "sprint", rest: "rest" };
+const COUNT: Record<number, Clip> = { 3: "three", 2: "two", 1: "one" };
 
 const mmss = (ms: number) => {
   const s = Math.ceil(ms / 1000);
@@ -55,8 +51,13 @@ export default function HiitTimer() {
   /** Stop was tapped: the footer shows "Confirm stop" and "Cancel" until one is chosen. */
   const [askStop, setAskStop] = useState(false);
   const runRef = useRef<Run | null>(null);
-  const beeped = useRef("");
+  const counted = useRef("");
   const wake = useRef<WakeLockSentinel | null>(null);
+
+  // Load the voice clips up front, so "Begin warm-up!" plays the moment the button is tapped.
+  useEffect(() => {
+    void loadVoice();
+  }, []);
 
   const update = useCallback((r: Run | null) => {
     runRef.current = r;
@@ -103,15 +104,14 @@ export default function HiitTimer() {
         }
         r = { ...r, idx, endsAt: idx < r.phases.length ? endsAt : null, remaining: 0 };
         update(r);
-        if (idx >= r.phases.length) gong();
-        else cue[r.phases[idx].kind]();
+        say(idx >= r.phases.length ? "done" : CUE[r.phases[idx].kind]);
         return;
       }
       const secs = Math.ceil((r.endsAt - t) / 1000);
       const key = `${r.idx}:${secs}`;
-      if (secs <= 3 && beeped.current !== key && r.phases[r.idx].kind !== "warmup") {
-        beeped.current = key;
-        cue.count();
+      if (secs <= 3 && counted.current !== key && r.phases[r.idx].kind !== "warmup") {
+        counted.current = key;
+        say(COUNT[secs]);
       }
     }, 100);
     return () => clearInterval(id);
@@ -123,7 +123,7 @@ export default function HiitTimer() {
     setNow(t);
     setAskStop(false);
     update({ phases, idx: 0, endsAt: t + phases[0].ms, remaining: phases[0].ms });
-    cue[phases[0].kind]();
+    say(CUE[phases[0].kind]);
   };
   const togglePause = useCallback(() => {
     const r = runRef.current;
@@ -141,16 +141,16 @@ export default function HiitTimer() {
     setNow(t);
     if (idx >= r.phases.length) {
       update({ ...r, idx, endsAt: null, remaining: 0 });
-      gong();
+      say("done");
       return;
     }
     const ms = r.phases[idx].ms;
     update({ ...r, idx, endsAt: r.endsAt === null ? null : t + ms, remaining: ms });
-    cue[r.phases[idx].kind]();
+    say(CUE[r.phases[idx].kind]);
   };
   /** Back to the start screen. During a workout it runs only from "Confirm stop", so a stray tap mid-sprint doesn't end it. */
   const stop = useCallback(() => {
-    beeped.current = "";
+    counted.current = "";
     setAskStop(false);
     update(null);
   }, [update]);
@@ -234,7 +234,7 @@ export default function HiitTimer() {
                 I&apos;m warm. Start sprints
               </button>
             </div>
-            <p className="mt-6 text-sm text-dust">Beeps mark each switch, so you can follow it by ear. Space pauses.</p>
+            <p className="mt-6 text-sm text-dust">A voice calls each switch, so you can follow it by ear. Space pauses.</p>
             <p className="mt-3 text-xs text-dust">Based on the book <cite>Protocols</cite> by Andrew Huberman.</p>
           </div>
         ) : finished ? (

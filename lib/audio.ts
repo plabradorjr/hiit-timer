@@ -1,6 +1,11 @@
-// Tiny Web Audio helpers: no assets, no dependencies.
+// Voice cues: short clips in public/voice, made by scripts/make-voice.mjs. They're decoded when the page
+// loads and played through Web Audio, so each one starts right on the switch.
+
+export const CLIPS = ["warmup", "ready", "sprint", "rest", "three", "two", "one", "done"] as const;
+export type Clip = (typeof CLIPS)[number];
 
 let ctx: AudioContext | null = null;
+/** The context that plays the clips. Made on the first cue, which comes from a tap, so browsers let it start. */
 function ac() {
   if (typeof window === "undefined") return null;
   if (!ctx) {
@@ -12,22 +17,40 @@ function ac() {
   return ctx;
 }
 
-export function tone(freq = 440, ms = 180, gain = 0.15, type: OscillatorType = "sine") {
-  const a = ac();
-  if (!a) return;
-  const o = a.createOscillator();
-  const g = a.createGain();
-  o.type = type;
-  o.frequency.value = freq;
-  g.gain.setValueAtTime(0, a.currentTime);
-  g.gain.linearRampToValueAtTime(gain, a.currentTime + 0.01);
-  g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + ms / 1000);
-  o.connect(g).connect(a.destination);
-  o.start();
-  o.stop(a.currentTime + ms / 1000 + 0.05);
+const buffers = new Map<Clip, AudioBuffer>();
+let loading: Promise<void> | null = null;
+
+/** Fetch and decode every clip, once. Decodes offline, so it needs no tap and wakes no audio. */
+export function loadVoice(): Promise<void> {
+  if (typeof window === "undefined" || typeof OfflineAudioContext === "undefined") return Promise.resolve();
+  loading ??= (async () => {
+    const decoder = new OfflineAudioContext(1, 1, 48_000);
+    await Promise.all(
+      CLIPS.map(async (c) => {
+        const res = await fetch(`/voice/${c}.mp3`);
+        if (res.ok) buffers.set(c, await decoder.decodeAudioData(await res.arrayBuffer()));
+      }),
+    ).catch(() => {});
+  })();
+  return loading;
 }
 
-/** Finish: three low, hard hits. */
-export function gong() {
-  [0, 380, 760].forEach((d, i) => setTimeout(() => tone(i === 2 ? 110 : 82, 900, 0.35, "triangle"), d));
+let talking: AudioBufferSourceNode | null = null;
+
+/** Say a cue. A new one cuts off any that's still talking, so quick skips don't pile up. */
+export function say(c: Clip) {
+  const a = ac();
+  if (!a) return;
+  const b = buffers.get(c);
+  // Tapped before the clips finished loading: say it as soon as they're in.
+  if (!b) {
+    void loadVoice().then(() => buffers.has(c) && say(c));
+    return;
+  }
+  talking?.stop();
+  const s = a.createBufferSource();
+  s.buffer = b;
+  s.connect(a.destination);
+  s.start();
+  talking = s;
 }

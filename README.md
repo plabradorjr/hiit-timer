@@ -1,6 +1,6 @@
 # HIIT Timer
 
-A full-screen interval timer for one workout: warm up, then 8 rounds of 30 seconds near-all-out and 30 seconds easy. The whole screen turns red for each sprint and goes dark with green numbers for each rest, so you can read it from across the room. Beeps mark every switch (two high beeps = go, one low tone = rest, ticks for the last 3 seconds), and the screen stays awake while it runs.
+A full-screen interval timer for one workout: warm up, then 8 rounds of 30 seconds near-all-out and 30 seconds easy. The whole screen turns red for each sprint and goes dark with green numbers for each rest, so you can read it from across the room. A voice calls every switch ("Begin warm-up!", "Get ready!", "Sprint!", "Rest!", and "three, two, one" before each one), and the screen stays awake while it runs.
 
 It's based on the book *Protocols* by Andrew Huberman: a short, hard workout for getting alert and focused before a learning or work session.
 
@@ -18,6 +18,16 @@ Stop sits next to Pause and Skip and asks first: tap Confirm stop to end the wor
 Keys: Space pauses. Esc asks to stop: Enter confirms, Esc again cancels.
 
 ⚠ Skip it with a heart condition or an injury. Stop if you feel chest pain or dizziness.
+
+## The voice
+
+The cues are short clips in `public/voice`, made with OpenAI text-to-speech by `scripts/make-voice.mjs`, which trims and levels them with ffmpeg. The app only plays the files; it never calls OpenAI. To remake them, for example in another voice (`nova`, `shimmer`, `marin`):
+
+```sh
+OPENAI_API_KEY=sk-... VOICE=nova node scripts/make-voice.mjs
+```
+
+The lines and the delivery directions are at the top of the script. `ONLY=sprint,rest` remakes just those clips.
 
 ## Develop it
 
