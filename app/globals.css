@@ -71,8 +71,8 @@ body {
      screen, phones included. --ems is the clock reading's width in em, set inline. */
   .workout {
     --name: clamp(2rem, min(15cqw, 14cqh), 9rem);
-    /* Height taken above and below the clock: the phase name, two small lines and the gaps. */
-    --above: calc(var(--name) + 6rem);
+    /* Height taken above the clock: the round, the phase name and the gaps. */
+    --above: calc(var(--name) + 4rem);
     /* Width taken beside the clock: nothing, until the short layout puts the labels there. */
     --beside: 0rem;
 

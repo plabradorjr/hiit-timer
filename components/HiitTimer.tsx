@@ -12,6 +12,7 @@ const WORK_S = 30;
 const REST_S = 30;
 const ROUNDS = 8;
 const READY_MS = 5000;
+const WARMUPS = [0, 5, 10]; // minutes
 
 type Kind = "warmup" | "ready" | "work" | "rest";
 type Phase = { kind: Kind; ms: number; round?: number };
@@ -45,11 +46,27 @@ const mmss = (ms: number) => {
  *  Anton has no fixed-width digits: most are 0.5em wide, a 1 is 0.34em and a colon 0.25em (plus a hair to spare). */
 const clockEms = (reading: string) => [...reading].reduce((w, c) => w + (c === ":" ? 0.26 : c === "1" ? 0.35 : 0.51), 0);
 
+const ICON = {
+  pause: "M6 4h4v16H6zM14 4h4v16h-4z",
+  play: "M7 4v16l13-8z",
+  skip: "M5 4v16l11-8zM16 4h3v16h-3z",
+  stop: "M5 5h14v14H5z",
+  close: "M5.7 4.3 12 10.6l6.3-6.3 1.4 1.4-6.3 6.3 6.3 6.3-1.4 1.4-6.3-6.3-6.3 6.3-1.4-1.4 6.3-6.3-6.3-6.3z",
+};
+/** One line of text tall, so buttons keep their height when an icon and a word swap places. */
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="3 3 18 18" fill="currentColor" className="mx-auto h-[1lh] w-8" aria-hidden>
+    <path d={d} />
+  </svg>
+);
+
 export default function HiitTimer() {
   const [run, setRun] = useState<Run | null>(null);
   const [now, setNow] = useState(0);
   /** Stop was tapped: the footer shows "Confirm stop" and "Cancel" until one is chosen. */
   const [askStop, setAskStop] = useState(false);
+  const [warmupMin, setWarmupMin] = useState(5);
+  const info = useRef<HTMLDialogElement>(null);
   const runRef = useRef<Run | null>(null);
   const counted = useRef("");
   const wake = useRef<WakeLockSentinel | null>(null);
@@ -117,7 +134,7 @@ export default function HiitTimer() {
     return () => clearInterval(id);
   }, [running, update]);
 
-  const start = (warmupMin: number) => {
+  const start = () => {
     const phases = buildPhases(warmupMin);
     const t = Date.now();
     setNow(t);
@@ -177,8 +194,8 @@ export default function HiitTimer() {
 
   const phase = run && !finished ? run.phases[run.idx] : null;
   const leftMs = !run || finished ? 0 : run.endsAt !== null ? Math.max(0, run.endsAt - now) : run.remaining;
-  const next = run && !finished ? run.phases[run.idx + 1] : undefined;
   const sprint = phase?.kind === "work";
+  const paused = !!phase && run?.endsAt === null;
   const accent = phase?.kind === "rest" ? "text-lab" : phase?.kind === "warmup" ? "text-ember" : "text-bone";
   const shown = phase ? (phase.kind === "warmup" ? mmss(leftMs) : String(Math.ceil(leftMs / 1000))) : "";
 
@@ -192,11 +209,24 @@ export default function HiitTimer() {
 
   return (
     <div className={`fixed inset-0 flex flex-col transition-colors duration-300 ${sprint ? "bg-blood text-ink" : "bg-ink text-bone"}`}>
-      <header className="px-4 md:px-8 py-4 short:py-1.5 text-center">
-        <h1 className="display text-2xl md:text-3xl tracking-wide">
-          <span className={sprint ? "" : "text-blood"}>HIIT</span> Timer
-        </h1>
-      </header>
+      {/* The start screen only: during a workout every pixel goes to the clock. */}
+      {!run && (
+        <header className="relative flex h-16 shrink-0 items-center justify-center">
+          <h1 className="display text-2xl md:text-3xl tracking-wide">
+            <span className="text-blood">HIIT</span> Timer
+          </h1>
+          <button
+            onClick={() => info.current?.showModal()}
+            aria-label="How it works"
+            title="How it works"
+            className="group absolute right-2 md:right-6 grid size-12 place-items-center"
+          >
+            <span aria-hidden className="grid size-7 place-items-center rounded-full border border-dust text-sm font-medium text-dust group-hover:border-bone group-hover:text-bone">
+              i
+            </span>
+          </button>
+        </header>
+      )}
 
       {/* Phase changes are announced once, not every second. */}
       <div className="sr-only" aria-live="assertive">
@@ -211,59 +241,58 @@ export default function HiitTimer() {
         style={{ containerType: "size" }}
       >
         {!run ? (
-          <div className="max-w-md">
-            <h2 className="display text-[clamp(3rem,11vw,5.5rem)] leading-none">{ROUNDS} rounds</h2>
-            {/* Red and green, the same as the sprint and rest screens. */}
-            <p className="display mt-3 text-[clamp(1.6rem,6vw,2.4rem)] leading-tight">
-              <span className="text-blood">{WORK_S} seconds sprint</span>
-              <br />
-              <span className="text-lab">{REST_S} seconds rest</span>
-            </p>
-            <p className="mt-4 text-dust">
-              {(ROUNDS * (WORK_S + REST_S)) / 60} minutes of intervals to get alert and focused right before you learn or work. Sprint near-all-out,
-              rest easy. Run, bike, row, or anything you can push hard without getting hurt.
-            </p>
-            <div className="mt-8 grid gap-3">
-              <button onClick={() => start(5)} className="btn bg-bone text-ink text-2xl py-4 hover:bg-white">
-                Warm up 5 min, then go
-              </button>
-              <button onClick={() => start(10)} className="btn border border-bone text-2xl py-4 hover:bg-slab">
-                Warm up 10 min
-              </button>
-              <button onClick={() => start(0)} className="btn border border-line text-dust text-xl py-3 hover:text-bone hover:border-bone">
-                I&apos;m warm. Start sprints
+          // Stacked, or side by side in the short layout, so Start is on screen without scrolling.
+          <div className="w-full max-w-md short:flex short:max-w-3xl short:items-center short:gap-8">
+            <div className="short:shrink-0">
+              <h2 className="display text-[clamp(4rem,16vw,6.5rem)] short:text-[clamp(2.5rem,9vw,5.5rem)] leading-none">{ROUNDS} rounds</h2>
+              {/* Red and green, the same as the sprint and rest screens. */}
+              <p className="display mt-3 text-[clamp(1.8rem,7vw,2.6rem)] short:text-[clamp(1.2rem,4vw,2.4rem)] leading-tight">
+                <span className="text-blood">{WORK_S} seconds sprint</span>
+                <br />
+                <span className="text-lab">{REST_S} seconds rest</span>
+              </p>
+            </div>
+            <div className="mt-10 short:mt-0 short:flex-1">
+              {/* Orange, the same as the warm-up clock. */}
+              <fieldset>
+                <legend className="mono-label mx-auto mb-2 !text-xs">Warm up</legend>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  {WARMUPS.map((m) => (
+                    <label
+                      key={m}
+                      className="btn relative cursor-pointer border border-line py-3 text-xl text-dust hover:text-bone has-checked:border-ember has-checked:text-ember has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-bone"
+                    >
+                      <input type="radio" name="warmup" className="sr-only" checked={warmupMin === m} onChange={() => setWarmupMin(m)} />
+                      {m ? `${m} min` : "None"}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <button onClick={start} className="btn mt-3 w-full bg-bone py-4 text-3xl text-ink hover:bg-white">
+                Start
               </button>
             </div>
-            <p className="mt-6 text-sm text-dust">A voice calls each switch, so you can follow it by ear. Space pauses.</p>
-            <p className="mt-3 text-xs text-dust">Based on the book <cite>Protocols</cite> by Andrew Huberman.</p>
           </div>
         ) : finished ? (
           <div>
             <div className="display text-[clamp(4rem,18vw,10rem)] leading-none text-lab">Done.</div>
-            <p className="mt-4 text-dust max-w-sm mx-auto">
-              {ROUNDS} rounds in the bank. Catch your breath, then sit down and start your work while the adrenaline&apos;s up.
-            </p>
             <button onClick={() => update(null)} className="btn mt-8 bg-bone text-ink text-2xl px-10 py-4 hover:bg-white">
               Go again
             </button>
           </div>
         ) : (
           phase && (
-            // Stacked: round, phase, clock, next. In the short layout (a phone on its side) the three labels
-            // sit in a column left of the clock; otherwise their wrapper is display: contents and order-1 puts "next" last.
+            // Stacked: round, phase, clock. In the short layout (a phone on its side) the two labels
+            // sit in a column left of the clock; otherwise their wrapper is display: contents.
             <div className="workout flex flex-col items-center short:flex-row short:gap-6">
               <div className="contents short:flex short:flex-col short:items-center short:w-[17rem] short:shrink-0">
-                <div className={`mono-label text-base md:text-lg short:text-sm ${sprint ? "!text-ink" : ""}`}>
-                  {phase.round ? `Round ${phase.round} of ${ROUNDS}` : phase.kind === "ready" ? `Round 1 of ${ROUNDS} is next` : "Easy pace. Get warm."}
-                </div>
-                <div className={`workout-name display leading-none mt-2 ${sprint ? "" : accent}`}>{LABEL[phase.kind]}</div>
-                <div className={`order-1 mono-label mt-3 md:mt-4 short:mt-3 text-sm md:text-base short:text-sm ${sprint ? "!text-ink" : ""}`}>
-                  {run.endsAt === null ? "Paused" : next ? `Next: ${LABEL[next.kind]}${next.kind === "work" || next.kind === "rest" ? ` ${next.ms / 1000} seconds` : ""}` : "Last one"}
-                </div>
+                {/* Blank before round 1, but it keeps its line so the clock doesn't move when the sprint starts. */}
+                <div className={`display text-3xl leading-none ${sprint ? "" : "text-dust"}`}>{phase.round ? `${phase.round}/${ROUNDS}` : "\u00a0"}</div>
+                <div className={`workout-name display leading-none mt-2 ${sprint ? "" : accent}`}>{paused ? "Paused" : LABEL[phase.kind]}</div>
               </div>
               {/* Sized for the phase's first reading, so 10:00 doesn't jump to a bigger 9:59. */}
               <div
-                className={`workout-clock display leading-[0.9] mt-3 md:mt-4 short:mt-0 whitespace-nowrap ${sprint ? "" : accent} ${run.endsAt === null ? "opacity-40" : ""}`}
+                className={`workout-clock display leading-[0.9] mt-3 md:mt-4 short:mt-0 whitespace-nowrap ${sprint ? "" : accent} ${paused ? "opacity-40" : ""}`}
                 style={{ "--ems": clockEms(phase.kind === "warmup" ? mmss(phase.ms) : String(phase.ms / 1000)) } as React.CSSProperties}
                 aria-hidden
               >
@@ -275,7 +304,7 @@ export default function HiitTimer() {
       </main>
 
       {run && !finished && (
-        <footer className="bg-ink border-t border-line px-4 md:px-8 py-4 short:py-2">
+        <footer className="bg-ink border-t border-line px-4 md:px-8 pt-4 pb-6 short:py-2">
           {/* One cell per sprint and rest: red = sprint, green = rest. Filled = done. */}
           <div className="mx-auto max-w-3xl grid gap-1.5" style={{ gridTemplateColumns: `repeat(${ROUNDS}, minmax(0, 1fr))` }} aria-hidden>
             {Array.from({ length: ROUNDS }, (_, i) => (
@@ -301,37 +330,63 @@ export default function HiitTimer() {
               </button>
             ) : (
               <>
-                <button onClick={togglePause} className="btn border border-bone text-bone px-2 py-3 short:py-1.5 text-xl hover:bg-slab">
-                  {run.endsAt === null ? "Resume" : "Pause"}
+                <button
+                  onClick={togglePause}
+                  aria-label={paused ? "Resume" : "Pause"}
+                  title={paused ? "Resume" : "Pause"}
+                  className="btn border border-bone text-bone px-2 py-3 short:py-1.5 text-xl hover:bg-slab"
+                >
+                  <Icon d={paused ? ICON.play : ICON.pause} />
                 </button>
-                <button onClick={skip} className="btn border border-line text-dust px-2 py-3 short:py-1.5 text-xl hover:text-bone hover:border-bone">
-                  Skip →
+                <button onClick={skip} aria-label="Skip" title="Skip" className="btn border border-line text-dust px-2 py-3 short:py-1.5 text-xl hover:text-bone hover:border-bone">
+                  <Icon d={ICON.skip} />
                 </button>
               </>
             )}
             {/* One button that flips between Stop and Cancel, so keyboard focus stays on it. */}
             <button
               onClick={() => setAskStop(!asking)}
+              aria-label={asking ? "Cancel" : "Stop"}
+              title={asking ? undefined : "Stop"}
               className={`btn border px-2 py-3 short:py-1.5 text-xl ${asking ? "border-bone text-bone hover:bg-slab" : "border-line text-dust hover:text-bone hover:border-bone"}`}
             >
-              {asking ? "Cancel" : "Stop"}
+              {asking ? "Cancel" : <Icon d={ICON.stop} />}
             </button>
           </div>
         </footer>
       )}
 
-      {/* Dark on every screen, so it continues the workout footer instead of sitting on the red. New tab keeps a running workout going. */}
-      {/* Hidden during a workout in the short layout, where every pixel of height goes to the clock. */}
-      <div className={`bg-ink pt-1 pb-3 text-center ${run && !finished ? "short:hidden" : ""}`}>
-        <a
-          href="https://github.com/plabradorjr/hiit-timer"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mono-label px-2 py-1 hover:!text-bone"
-        >
-          Open source
-        </a>
-      </div>
+      {/* Everything there is to read, out of the way. Esc, the × or a tap outside closes it. */}
+      <dialog
+        ref={info}
+        aria-labelledby="info-title"
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        className="m-auto w-[calc(100%-2rem)] max-w-md border border-line bg-slab text-bone backdrop:bg-ink/80"
+      >
+        <div className="p-6">
+          <div className="flex items-center justify-between">
+            <h2 id="info-title" className="display text-2xl">
+              How it works
+            </h2>
+            <button onClick={() => info.current?.close()} aria-label="Close" className="-m-3 grid size-12 place-items-center text-dust hover:text-bone">
+              <Icon d={ICON.close} />
+            </button>
+          </div>
+          <div className="mt-4 grid gap-3">
+            <p>Sprint near-all-out, rest easy. Run, bike, row, or anything you can push hard without getting hurt.</p>
+            <p>A voice calls each switch, so you can follow it by ear.</p>
+            <p>Best just before you learn or work: {(ROUNDS * (WORK_S + REST_S)) / 60} minutes of intervals get you alert and focused.</p>
+            {/* No use on a phone. */}
+            <p className="pointer-coarse:hidden">Space pauses. Esc stops.</p>
+          </div>
+          <p className="mt-6 border-t border-line pt-4 text-sm text-dust">
+            Based on the book <cite>Protocols</cite> by Andrew Huberman.{" "}
+            <a href="https://github.com/plabradorjr/hiit-timer" target="_blank" rel="noopener noreferrer" className="whitespace-nowrap underline underline-offset-2 hover:text-bone">
+              Open source
+            </a>
+          </p>
+        </div>
+      </dialog>
     </div>
   );
 }

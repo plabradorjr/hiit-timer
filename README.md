@@ -13,6 +13,8 @@ Stop it by closing the Terminal window (or Ctrl+C). If it's already running, sta
 
 Needs Node 20.9 or newer. To use another port: `PORT=3201 ./start.command`.
 
+Pick a warm-up (none, 5 or 10 minutes) and tap Start. The small **i** at the top explains the workout.
+
 Stop sits next to Pause and Skip and asks first: tap Confirm stop to end the workout, or Cancel to keep going.
 
 Keys: Space pauses. Esc asks to stop: Enter confirms, Esc again cancels.
