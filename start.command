@@ -5,7 +5,7 @@
 
 cd "$(dirname "$0")" || exit 1
 
-PORT="${PORT:-3200}"
+PORT="${PORT:-3000}"
 URL="http://localhost:$PORT"
 
 pause_and_exit() {
@@ -36,7 +36,7 @@ if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
     exit 0
   fi
   echo "Port $PORT is being used by another program. Close it, or start with a different port:"
-  echo "  PORT=3201 ./start.command"
+  echo "  PORT=3001 ./start.command"
   pause_and_exit 1
 fi
 
